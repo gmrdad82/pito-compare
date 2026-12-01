@@ -39,7 +39,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 - Code has no comments and tests are deterministic: scratch folders under `CARGO_TARGET_TMPDIR`, fixed data, no sleeps.
 - Dependencies stay few: clap (optional, the `cli` feature), serde, serde_json, toml and pito-codecs (PNG only). `Cargo.lock` is committed and every cargo call uses `--locked`, so a dependency or version change commits the lock too.
 - The library builds with `--no-default-features` (no clap), and the gate lints that. keep `src/` free of Unix-only paths and shell calls, and mark a test that needs Unix `#![cfg(unix)]`.
-- A release follows the release steps in `AGENTS.md` (the decision framework's release row has the order), never improvised ones.
+- A release follows the Release steps at the end of this page, in their order, never improvised ones.
 
 ## Known pitfalls
 
@@ -56,7 +56,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 | Command | What it does |
 | --- | --- |
 | `bin/gate --fast` | the quick check, run on the final commit before a merge: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo test --all-targets --locked` |
-| `bin/gate` | the full gate, the same steps ending `gate: green`; run it when the maintainer asks, as `AGENTS.md` says |
+| `bin/gate` | the full gate, the same steps ending `gate: green`; run it at a release (Release steps) or when the maintainer asks |
 | `cargo test --locked --test chart` | one test file: `chart`, `cli`, `library`, `look`, `skill`, `skill_drift`, `installer`, `docs_bundle` or `dev_skill`; `cargo test --locked --lib` runs the unit tests in `src/` |
 | `cargo fmt` and `cargo clippy --all-targets --locked -- -D warnings` | format and lint what changed |
 | `cargo build --release --locked --bin pcmp` | the release binary at `target/release/pcmp` |
@@ -77,4 +77,16 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 5. **A docs page** → `docs/pages/` with its frontmatter, edited with the code it describes; check it with `bin/docs-bundle`.
 6. **The product skill's text** → `skills/pcmp/`, then `cargo test --locked --test skill_drift --test skill --test installer`.
 7. **This skill** → edit it, then `cargo test --locked --test dev_skill`.
-8. **A release** → in this order: (1) bump the version everywhere the pitfalls list and write the changelog entry (`## vX.Y.Z — date` with `### Added`, `### Changed` or `### Fixed`); (2) commit that and merge it into `main`; (3) in the main checkout, on `main` with a clean tree, put a signed tag `vX.Y.Z` on HEAD (`git tag -s`); (4) from there, with `PATH=$HOME/.cargo/bin:$PATH` (the system `/usr/bin/rustc` has no Windows target), run the release script `AGENTS.md` names with `--publish`, in the foreground until it exits: it builds the archives `AGENTS.md` lists (Linux, macOS and Windows binaries, the docs bundle and `SHA256SUMS`), pushes `main` and the tag, creates the GitHub release with the changelog entry as its notes and runs the announcement step. Besides rustup's Windows target it needs zig, `cargo zigbuild` and `jq` for the Linux builds, the Mac reachable over ssh to build, sign and notarize its binary, and a signed-in `gh`; the signing material and the announcement's webhook are read through the tools `AGENTS.md` names. If only the announcement fails, run that step again as `AGENTS.md` says. (5) update the local install with `bin/install` from the main checkout, on `main` at the tag. A release that ships a bug gets a quick fix release.
+8. **A release** → the Release steps below, in their order. A release that ships a bug gets a quick fix release.
+
+## Release steps
+
+Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait bin/gate >tmp/release/gate.log 2>&1; echo $? >tmp/release/gate.exit`. A step that fails is fixed at its cause on `main` (a signed commit, staged by name) and the steps run again from the first; a test, refusal or reference image is never loosened to make it pass.
+
+1. **Full test suite and lint:** `bin/gate` under `setsid --wait`: ShellCheck, `cargo fmt --check`, both clippy runs with warnings denied, then every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included. pito-compare has no GPU suite and no proofs.
+2. **Version and changelog, one commit:** the next X.Y.Z (Z by default) in `Cargo.toml`, `Cargo.lock` and the example output of `docs/pages/skill.md`, and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md` with `### Added`, `### Changed` or `### Fixed` for what changed since the previous tag; `cargo test --locked --test skill --test cli`, then commit those four files, signed and staged by name.
+3. **Signed tag:** `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on that commit.
+4. **Push:** `git push origin main vX.Y.Z`.
+5. **Release and upload:** with `PATH=$HOME/.cargo/bin:$PATH`, the release script `AGENTS.md` names, with `--publish`, under `setsid --wait`: the Linux x86_64 and aarch64, macOS (built, signed and notarized on the Mac) and Windows archives, the docs bundle and `SHA256SUMS`, the GitHub release with the changelog entry as its notes, then the announcement. It needs zig, `cargo zigbuild`, `jq`, rustup's Windows target, the Mac over ssh and a signed-in `gh`; keys are read through the tools `AGENTS.md` names. If only the announcement failed, run that step again as `AGENTS.md` says.
+6. **Install here:** update the local install with `bin/install` from the main checkout, on `main` at the tag.
+7. **Read the live result back:** `gh release view vX.Y.Z --json assets -q '.assets[].name'` lists `pcmp-vX.Y.Z-linux-x86_64.tar.gz`, `pcmp-vX.Y.Z-linux-aarch64.tar.gz`, `pcmp-vX.Y.Z-macos-arm64.tar.gz`, `pcmp-vX.Y.Z-windows-x86_64.zip`, `docs-vX.Y.Z.tar.gz` and `SHA256SUMS`; `pcmp --version` says `pcmp X.Y.Z`; `pcmp skill status` reads that the skill matches it.
