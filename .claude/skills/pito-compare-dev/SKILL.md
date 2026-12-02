@@ -5,6 +5,15 @@ description: "Develop pito-compare itself: the `pito_compare` Rust library and `
 
 # pito-compare development
 
+## Checks: light while working, everything at release
+
+This supersedes every other line in this skill about tests, gates, goldens or proofs.
+
+- Write the whole change first. Never build or test after each edit or tool call: Rust builds are slow and a test per step wastes them.
+- Then build once, run only the tests of what changed (the test being fixed and the tests of the files touched), fix what failed in one batch, and run the quick check once before merging.
+- The full suite, GPU suites, proofs (bin/verify, Kani, TLA+), goldens and media re-renders run once, in the release steps, never while working or at merge.
+- Stills, clips and looks render from an optimized build, never a debug one.
+
 pito-compare is the `pito_compare` Rust library and `pcmp`, its command line. It reads one JSON or TOML data file and draws dark, 1080 px wide comparison charts (paired bars, balanced ratios, single bars) as PNGs in its own 5x7 pixel font, with no plotting library, so a chart is the same pixels on every machine and a wrong chart is refused, never drawn. It is one MIT crate (edition 2024, Rust 1.97 or newer) for Linux, macOS (Apple Silicon) and Windows, and this repository is public.
 
 This skill is for changing pito-compare. Drawing a chart with the installed `pcmp` is the `pcmp` skill, whose files are [`skills/pcmp/`](../../../skills/pcmp/SKILL.md) here and are built into the binary.
