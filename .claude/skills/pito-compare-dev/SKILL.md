@@ -33,7 +33,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 ## How work goes
 
-- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. It does not push unless its brief says so.
+- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `cargo test --locked --test skill --test cli`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
 - A piece's brief says what its check judges and where to save the quick check's output. Run the quick check on the final commit, before the merge.
 - A fault in pito-codecs (a git dependency pinned by tag in `Cargo.toml`), prec or pcod goes to that repository as a Dispatch plan, not as a workaround here.
 
@@ -72,7 +72,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 | `cargo run --locked --bin pcmp -- examples/speed.toml --out tmp/charts` | draw an example from the working tree into the git-ignored `tmp/` |
 | `bin/images` | redraw `docs/images` from `examples/` and `bench/`; `PCMP` names a binary to use instead of building one |
 | `bin/docs-bundle` | build `docs-vX.Y.Z.tar.gz` into `tmp/docs` from `docs/pages`, `pcmp --help`, the changelog and `cargo doc`, and print its path |
-| `bin/install` | the local install, run from a clone's root: builds the release binary, puts it in `~/.local/opt/pcmp/pcmp`, links it from `~/.local/bin/pcmp` and runs `pcmp skill install` for the user skill (`~/.claude/skills/pcmp`, `~/.agents/skills/pcmp`); pcmp has no window app. Run it again to update: after a release (from `main` at the tag), or after a build that will be used. It takes no flag and has no `--help` |
+| `bin/install` | the local install, run from a clone's root: builds the release binary, puts it in `~/.local/opt/pcmp/pcmp`, links it from `~/.local/bin/pcmp` and runs `pcmp skill install` for the user skill (`~/.claude/skills/pcmp`, `~/.agents/skills/pcmp`); pcmp has no window app. Run it again to update after a release, as one of its steps (from `main` at the tag); a build that will be used is installed only through a release. It takes no flag and has no `--help` |
 | `pcmp --help`, `pcmp skill --help` | every flag, command and kind of the command line |
 
 `pcmp --help` and `cargo <command> --help` are the source of truth for their options. The scripts in `bin/` are short and have no `--help`: read the script (`bin/gate` and `bin/install` print a usage line on a wrong argument, and nothing is installed then).
@@ -86,16 +86,15 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 5. **A docs page** → `docs/pages/` with its frontmatter, edited with the code it describes; check it with `bin/docs-bundle`.
 6. **The product skill's text** → `skills/pcmp/`, then `cargo test --locked --test skill_drift --test skill --test installer`.
 7. **This skill** → edit it, then `cargo test --locked --test dev_skill`.
-8. **A release** → the Release steps below, in their order. A release that ships a bug gets a quick fix release.
+8. **A release** → the Release steps below, in their order, from the signed tag a merge made; it makes no version commit or tag of its own.
 
 ## Release steps
 
-Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait bin/gate >tmp/release/gate.log 2>&1; echo $? >tmp/release/gate.exit`. A step that fails is fixed at its cause on `main` (a signed commit, staged by name) and the steps run again from the first; a test, refusal or reference image is never loosened to make it pass.
+Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait bin/gate >tmp/release/gate.log 2>&1; echo $? >tmp/release/gate.exit`. A step that fails is fixed and rerun within the release: the fix merges into `main` with its own patch bump and tag, and the steps run again from the first on that tag; a test, refusal or reference image is never loosened to make it pass.
 
 1. **Full test suite and lint:** `bin/gate` under `setsid --wait`: ShellCheck, `cargo fmt --check`, both clippy runs with warnings denied, then every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included. pito-compare has no GPU suite and no proofs.
-2. **Version and changelog, one commit:** the next X.Y.Z in `Cargo.toml`, `Cargo.lock` and the example output of `docs/pages/skill.md`, and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md` with `### Added`, `### Changed` or `### Fixed` for what changed since the previous tag; `cargo test --locked --test skill --test cli`, then commit those four files, signed and staged by name.
-3. **Signed tag:** `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on that commit.
-4. **Push:** `git push origin main vX.Y.Z`.
-5. **Release and upload:** with `PATH=$HOME/.cargo/bin:$PATH`, the release script `AGENTS.md` names, with `--publish`, under `setsid --wait`: the Linux x86_64 and aarch64, macOS (built, signed and notarized on the Mac) and Windows archives, the docs bundle and `SHA256SUMS`, the GitHub release with the changelog entry as its notes, then the announcement. It needs zig, `cargo zigbuild`, `jq`, rustup's Windows target, the Mac over ssh and a signed-in `gh`; keys are read through the tools `AGENTS.md` names. If only the announcement failed, run that step again as `AGENTS.md` says.
-6. **Install here:** update the local install with `bin/install` from the main checkout, on `main` at the tag.
-7. **Read the live result back:** `gh release view vX.Y.Z --json assets -q '.assets[].name'` lists `pcmp-vX.Y.Z-linux-x86_64.tar.gz`, `pcmp-vX.Y.Z-linux-aarch64.tar.gz`, `pcmp-vX.Y.Z-macos-arm64.tar.gz`, `pcmp-vX.Y.Z-windows-x86_64.zip`, `docs-vX.Y.Z.tar.gz` and `SHA256SUMS`; `pcmp --version` says `pcmp X.Y.Z`; `pcmp skill status` reads that the skill matches it.
+2. **Start from the tag:** the version commit and the signed tag `vX.Y.Z` already exist from the merge; HEAD is at that tag.
+3. **Push:** `git push origin main vX.Y.Z`.
+4. **Release and upload:** with `PATH=$HOME/.cargo/bin:$PATH`, the release script `AGENTS.md` names, with `--publish`, under `setsid --wait`: the Linux x86_64 and aarch64, macOS (built, signed and notarized on the Mac) and Windows archives, the docs bundle and `SHA256SUMS`, the GitHub release with the changelog entry as its notes, then the announcement. It needs zig, `cargo zigbuild`, `jq`, rustup's Windows target, the Mac over ssh and a signed-in `gh`; keys are read through the tools `AGENTS.md` names. If only the announcement failed, run that step again as `AGENTS.md` says.
+5. **Install here:** update the local install with `bin/install` from the main checkout, on `main` at the tag.
+6. **Read the live result back:** `gh release view vX.Y.Z --json assets -q '.assets[].name'` lists `pcmp-vX.Y.Z-linux-x86_64.tar.gz`, `pcmp-vX.Y.Z-linux-aarch64.tar.gz`, `pcmp-vX.Y.Z-macos-arm64.tar.gz`, `pcmp-vX.Y.Z-windows-x86_64.zip`, `docs-vX.Y.Z.tar.gz` and `SHA256SUMS`; `pcmp --version` says `pcmp X.Y.Z`; `pcmp skill status` reads that the skill matches it.
