@@ -1,1 +1,1 @@
-quiet_paths = ["CODE_OF_CONDUCT.md", "SECURITY.md", "TRADEMARKS.md", "LICENSE", ".gitattributes", ".gitignore"]
+quiet_paths = ["CODE_OF_CONDUCT.md", "INSPIRATION.md", "SECURITY.md", "TRADEMARKS.md", "LICENSE", ".gitattributes", ".gitignore"]
