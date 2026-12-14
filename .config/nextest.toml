@@ -1,0 +1,6 @@
+[test-groups]
+docs-bundle = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = "test(/^docs_bundle::/)"
+test-group = "docs-bundle"

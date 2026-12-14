@@ -1,5 +1,3 @@
-#![cfg(unix)]
-
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

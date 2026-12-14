@@ -20,5 +20,5 @@ fi
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo clippy --lib --no-default-features --locked -- -D warnings
-cargo test --all-targets --locked
+cargo nextest run --locked -p pito-compare
 echo "$done_line"

@@ -28,13 +28,13 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 - `src/draw.rs`: `paired`, `ratios` and `bars`: layout, ticks, tags, and the refusals for text that does not fit
 - `src/canvas.rs`: the colours, the glyph table, text and the PNG write through pito-codecs
 - `src/main.rs`: the clap command line, the bare `pcmp` summary and the exit codes; `src/skill.rs`: `pcmp skill install` and `status`, which embed `skills/pcmp/`
-- `tests/`: `chart.rs` (data model and refusals), `library.rs` (public API), `cli.rs` (the binary), `look.rs` (the examples drawn against `docs/images`), `skill.rs` and `skill_drift.rs` (the product skill against the command line), `installer.rs` (`bin/install`), `docs_bundle.rs` (`bin/docs-bundle`), `dev_skill.rs` (this skill)
+- `tests/`: one test binary, `tests/main.rs` (`autotests = false` in `Cargo.toml`), with one `mod` per file: `chart.rs` (data model and refusals), `library.rs` (public API), `cli.rs` (the binary), `look.rs` (the examples drawn against `docs/images`), `skill.rs` and `skill_drift.rs` (the product skill against the command line), `installer.rs` (`bin/install`), `docs_bundle.rs` (`bin/docs-bundle`), `dev_skill.rs` (this skill)
 - `examples/` and `bench/`: the data files `bin/images` draws into `docs/images/`; `docs/pages/`: the source of the docs site; `render/`: the README clip's recipe; `assets/marks/`: the wordmark `bin/marks` copies, never edited here
 - [`README.md`](../../../README.md), [`CHANGELOG.md`](../../../CHANGELOG.md), [`NOTICE`](../../../NOTICE) (every non-code file and where it comes from) and [`INSPIRATION.md`](../../../INSPIRATION.md) are tracked and public
 
 ## How work goes
 
-- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `cargo test --locked --test skill --test cli`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
+- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `cargo nextest run --locked -p pito-compare -E 'test(/^skill::/) | test(/^cli::/)'`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
 - A piece's brief says what its check judges and where to save the quick check's output. Run the quick check on the final commit, before the merge.
 - A fault in pito-codecs (a git dependency pinned by tag in `Cargo.toml`), prec or pcod goes to that repository as a Dispatch plan, not as a workaround here.
 
@@ -54,8 +54,8 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Known pitfalls
 
 - A fresh worktree has an empty `target/`, so its first gate builds everything, and pito-codecs comes from git or the cargo cache.
-- `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test file of what changed.
-- `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test.
+- `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test module of what changed. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3 (`Cargo.toml`); there is no release-built test.
+- `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test; its two tests share `tmp/docs-bundle`, so `.config/nextest.toml` runs them one at a time.
 - `bin/docs-bundle` also refuses a page without frontmatter, and an image a page uses that `docs/images` lacks or `NOTICE` does not name.
 - `bin/images` writes into `docs/images` by default; `bin/images tmp/images` draws elsewhere to look first.
 - Adding or dropping a file in `skills/pcmp/` means editing `FILES` in `src/skill.rs` and in `tests/skill.rs`, `tests/skill_drift.rs` and `tests/installer.rs`.
@@ -65,9 +65,9 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 | Command | What it does |
 | --- | --- |
-| `bin/gate --fast` | the quick check, run on the final commit before a merge: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo test --all-targets --locked` |
+| `bin/gate --fast` | the quick check, run on the final commit before a merge: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo nextest run --locked -p pito-compare` (the one crate, so every test; there are no doctests) |
 | `bin/gate` | the full gate, the same steps ending `gate: green`; run it at a release (Release steps) or when the maintainer asks |
-| `cargo test --locked --test chart` | one test file: `chart`, `cli`, `library`, `look`, `skill`, `skill_drift`, `installer`, `docs_bundle` or `dev_skill`; `cargo test --locked --lib` runs the unit tests in `src/` |
+| `cargo nextest run --locked -p pito-compare -E 'test(/^chart::/)'` | one test module: `chart`, `cli`, `library`, `look`, `golden`, `max`, `width`, `skill`, `skill_drift`, `installer`, `docs_bundle` or `dev_skill`; `cargo nextest run --locked --lib` runs the unit tests in `src/` |
 | `cargo fmt` and `cargo clippy --all-targets --locked -- -D warnings` | format and lint what changed |
 | `cargo build --release --locked --bin pcmp` | the release binary at `target/release/pcmp` |
 | `cargo run --locked --bin pcmp -- examples/speed.toml --out tmp/charts` | draw an example from the working tree into the git-ignored `tmp/` |
@@ -81,12 +81,12 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Decision framework
 
 1. **A refusal, limit or key of the data file** → `src/chart.rs` (`Chart::check`, the serde structs) or `src/draw.rs`, a test in `tests/chart.rs`, then the text in `skills/pcmp/output.md` and `tests/skill_drift.rs`, `docs/pages/guides/refusals.md` and `docs/pages/reference/formats.md`. The README's data format table changes with it. Quick check.
-2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit, then `cargo test --locked --test look`.
+2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit, then `cargo nextest run --locked -p pito-compare -E 'test(/^look::/) | test(/^golden::/)'`.
 3. **A flag, command or chart kind** → `src/main.rs` (its `FORMS` and help text), `skills/pcmp/`, the README's Use section, `docs/pages/`, `tests/cli.rs`; the docs' command line page is generated from `pcmp --help`.
 4. **The library's API** → `src/lib.rs` or `src/chart.rs`, `tests/library.rs`, the README's library snippet and `docs/pages/guides/library.md`.
 5. **A docs page** → `docs/pages/` with its frontmatter, edited with the code it describes; check it with `bin/docs-bundle`.
-6. **The product skill's text** → `skills/pcmp/`, then `cargo test --locked --test skill_drift --test skill --test installer`.
-7. **This skill** → edit it, then `cargo test --locked --test dev_skill`.
+6. **The product skill's text** → `skills/pcmp/`, then `cargo nextest run --locked -p pito-compare -E 'test(/^skill_drift::/) | test(/^skill::/) | test(/^installer::/)'`.
+7. **This skill** → edit it, then `cargo nextest run --locked -p pito-compare -E 'test(/^dev_skill::/)'`.
 8. **A release** → the Release steps below, in their order, from the signed tag a merge made; it makes no version commit or tag of its own.
 
 ## Release steps

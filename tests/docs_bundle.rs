@@ -2,9 +2,6 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::{Mutex, PoisonError};
-
-static BUNDLE: Mutex<()> = Mutex::new(());
 
 const POISONS: [&str; 2] = ["/home/nobody-9659/notes", "/Users/nobody-9659/notes"];
 
@@ -75,7 +72,6 @@ fn holds(bytes: &[u8], needle: &str) -> bool {
 
 #[test]
 fn a_clean_bundle_holds_no_home_path_in_any_file() {
-    let _lock = BUNDLE.lock().unwrap_or_else(PoisonError::into_inner);
     let base = fresh("clean");
     let out = base.join("out");
     let built = bundle(&out, None);
@@ -123,7 +119,6 @@ fn a_clean_bundle_holds_no_home_path_in_any_file() {
 
 #[test]
 fn a_page_with_a_home_path_stops_the_bundle_and_leaves_no_tarball() {
-    let _lock = BUNDLE.lock().unwrap_or_else(PoisonError::into_inner);
     for (n, poison) in POISONS.iter().enumerate() {
         let base = fresh(&format!("poisoned-{n}"));
         let pages = base.join("pages");

@@ -307,7 +307,12 @@ fn every_command_the_skill_names_exists_and_its_flags_are_real() {
             heads.insert("pcmp".to_owned());
         } else if head == "cargo" && !span.contains(['<', '[']) {
             let sub = words.get(1).copied().expect("a cargo command");
-            let out = run(env!("CARGO"), &[sub, "--help"], &home);
+            let help_args: &[&str] = if sub == "nextest" {
+                &["nextest", "run", "--help"]
+            } else {
+                &[sub, "--help"]
+            };
+            let out = run(env!("CARGO"), help_args, &home);
             assert_eq!(out.status.code(), Some(0), "`{span}`: {}", said(&out));
             let help = said(&out);
             for flag in flags(&words[2..]) {
@@ -347,13 +352,16 @@ fn the_quick_check_the_skill_describes_is_what_the_gate_runs() {
         "cargo fmt --check",
         "cargo clippy --all-targets --locked -- -D warnings",
         "cargo clippy --lib --no-default-features --locked -- -D warnings",
-        "cargo test --all-targets --locked",
+        "cargo nextest run --locked -p pito-compare",
         "echo \"$done_line\"",
         "done_line=\"gate: green\"",
     ] {
         assert!(gate.contains(step), "{step}");
     }
-    for named in ["`cargo fmt --check`", "`cargo test --all-targets --locked`"] {
+    for named in [
+        "`cargo fmt --check`",
+        "`cargo nextest run --locked -p pito-compare`",
+    ] {
         assert!(skill.contains(named), "{named}");
     }
     assert!(skill.contains("ending `gate: green`"));

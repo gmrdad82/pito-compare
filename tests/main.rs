@@ -1,0 +1,13 @@
+mod chart;
+mod cli;
+mod dev_skill;
+mod docs_bundle;
+mod golden;
+#[cfg(unix)]
+mod installer;
+mod library;
+mod look;
+mod max;
+mod skill;
+mod skill_drift;
+mod width;
