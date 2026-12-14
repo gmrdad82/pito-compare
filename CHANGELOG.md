@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.2 — 2026-12-14
+
+### Changed
+
+- Test builds keep only line tables for debug info, so a failing test still names its line. `.config/tests.toml` lists the files whose change alone needs no test run. Charts and the command line are unchanged.
+
 ## v1.6.1 — 2026-12-14
 
 ### Changed
