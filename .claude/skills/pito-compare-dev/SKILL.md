@@ -10,8 +10,8 @@ description: "Develop pito-compare itself: the `pito_compare` Rust library and `
 This supersedes every other line in this skill about tests, gates or goldens.
 
 - Write in big chunks: a whole module or a whole shader at a time. Between chunks, only format and check that it compiles; never run tests or renders after each edit or tool call: Rust builds are slow and a test per step wastes them.
-- At the end, run the tests of what changed and the tests that prove each ask was delivered, fix what failed in one batch, and run the quick check once before merging.
-- The full suite, GPU suites, goldens and media re-renders run once, in the release steps, never while working or at merge.
+- At the end, run the tests of what changed and the tests that prove each ask was delivered, fix what failed in one batch, and run `testroid check quick` once before merging.
+- The full suite (`testroid check full`), goldens and media re-renders run once, in the release steps, never while working or at merge. After a failure, `testroid check failed` reruns only what failed.
 - Stills, clips and looks render from an optimized build, never a debug one.
 - **Tests once, rerun only what failed:** a merge or a release runs the full suite once. Fix what fails, rerun only the failed tests (plus the tests of the files the fix touched) until they pass, then ship. Never run the whole suite again for the same merge or release. A failure that is only in the tests (it passes alone, a flaky timing check, a busy machine) never holds a build, merge, release or deploy: ship, and fix the test right after. Only a real product break (it does not build, a test fails alone too) holds a release, and then only the failed step reruns.
 
@@ -35,7 +35,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## How work goes
 
 - `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `cargo nextest run --locked -p pito-compare -E 'test(/^skill::/) | test(/^cli::/)'`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
-- A piece's brief says what its check judges and where to save the quick check's output. Run the quick check on the final commit, before the merge.
+- A piece's brief says what its check judges and where to save the quick check's output. Run `testroid check quick` on the final commit, before the merge. Its facts for this repository are in `.config/tests.toml`.
 - A fault in pito-codecs (a git dependency pinned by tag in `Cargo.toml`), prec or pcod goes to that repository as a Dispatch plan, not as a workaround here.
 
 ## Critical rules
@@ -54,7 +54,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Known pitfalls
 
 - A fresh worktree has an empty `target/`, so its first gate builds everything, and pito-codecs comes from git or the cargo cache.
-- `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test module of what changed. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3 (`Cargo.toml`); there is no release-built test.
+- `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test module of what changed. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3, line tables only (`Cargo.toml`); there is no release-built test.
 - `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test, each in its own stage folder (`DOCS_STAGE`).
 - `bin/docs-bundle` also refuses a page without frontmatter, and an image a page uses that `docs/images` lacks or `NOTICE` does not name.
 - `bin/images` writes into `docs/images` by default; `bin/images tmp/images` draws elsewhere to look first.
@@ -65,8 +65,9 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 | Command | What it does |
 | --- | --- |
-| `bin/gate --fast` | the quick check, run on the final commit before a merge: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo nextest run --locked -p pito-compare` (the one crate, so every test; there are no doctests) |
-| `bin/gate` | the full gate, the same steps ending `gate: green`; run it at a release (Release steps) or when the maintainer asks |
+| `testroid check quick` | the quick check, run on the final commit before a merge; `testroid check full` runs every test at a release, `testroid check failed` reruns what failed |
+| `bin/gate --fast` | the plain public check anyone with a clone can run: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo nextest run --locked -p pito-compare` (the one crate, so every test; there are no doctests) |
+| `bin/gate` | the full gate, the same steps ending `gate: green`; run it when the maintainer asks |
 | `cargo nextest run --locked -p pito-compare -E 'test(/^chart::/)'` | one test module: `chart`, `cli`, `library`, `look`, `golden`, `max`, `width`, `skill`, `skill_drift`, `installer`, `docs_bundle` or `dev_skill`; `cargo nextest run --locked --lib` runs the unit tests in `src/` |
 | `cargo fmt` and `cargo clippy --all-targets --locked -- -D warnings` | format and lint what changed |
 | `cargo build --release --locked --bin pcmp` | the release binary at `target/release/pcmp` |
@@ -91,9 +92,9 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 ## Release steps
 
-Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait bin/gate >tmp/release/gate.log 2>&1; echo $? >tmp/release/gate.exit`. A step that fails is fixed and rerun within the release: the fix merges into `main` with its own patch bump and tag, and the steps run again from the first on that tag; a test, refusal or reference image is never loosened to make it pass.
+Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait testroid check full >tmp/release/check.log 2>&1; echo $? >tmp/release/check.exit`. A step that fails is fixed and rerun within the release: the fix merges into `main` with its own patch bump and tag, and the steps run again from the first on that tag; a test, refusal or reference image is never loosened to make it pass.
 
-1. **Full test suite and lint:** `bin/gate` under `setsid --wait`: ShellCheck, `cargo fmt --check`, both clippy runs with warnings denied, then every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included. pito-compare has no GPU suite.
+1. **Full test suite and lint:** `testroid check full` under `setsid --wait`: every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included; pito-compare has no GPU suite. Then the two lints the quick check leaves out, as `bin/gate` runs them: clippy on the library alone with no default features, and ShellCheck over the scripts in `bin/`.
 2. **Start from the tag:** the version commit and the signed tag `vX.Y.Z` already exist from the merge; HEAD is at that tag.
 3. **Push:** `git push origin main vX.Y.Z`.
 4. **Release and upload:** with `PATH=$HOME/.cargo/bin:$PATH`, the release script `AGENTS.md` names, with `--publish`, under `setsid --wait`: the Linux x86_64 and aarch64, macOS (built, signed and notarized on the Mac) and Windows archives, the docs bundle and `SHA256SUMS`, the GitHub release with the changelog entry as its notes, then the announcement. It needs zig, `cargo zigbuild`, `jq`, rustup's Windows target, the Mac over ssh and a signed-in `gh`; keys are read through the tools `AGENTS.md` names. If only the announcement failed, run that step again as `AGENTS.md` says.
