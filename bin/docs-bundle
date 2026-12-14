@@ -6,7 +6,7 @@ out=${1:-tmp/docs}
 pages=${DOCS_PAGES:-docs/pages}
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 tag="v$version"
-stage=tmp/docs-bundle
+stage=${DOCS_STAGE:-tmp/docs-bundle}
 site="$stage/docs"
 
 rm -rf "$stage"

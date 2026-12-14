@@ -1,5 +1,3 @@
-#![cfg(unix)]
-
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -34,6 +32,7 @@ fn bundle(out: &Path, pages: Option<&Path>) -> Output {
     command
         .arg(root().join("bin/docs-bundle"))
         .arg(out)
+        .env("DOCS_STAGE", out.with_file_name("stage"))
         .env("PATH", std::env::join_paths(dirs).expect("a PATH"));
     match pages {
         Some(pages) => command.env("DOCS_PAGES", pages),

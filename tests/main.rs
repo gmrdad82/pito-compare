@@ -1,6 +1,7 @@
 mod chart;
 mod cli;
 mod dev_skill;
+#[cfg(unix)]
 mod docs_bundle;
 mod golden;
 #[cfg(unix)]

@@ -55,7 +55,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 - A fresh worktree has an empty `target/`, so its first gate builds everything, and pito-codecs comes from git or the cargo cache.
 - `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test module of what changed. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3 (`Cargo.toml`); there is no release-built test.
-- `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test; its two tests share `tmp/docs-bundle`, so `.config/nextest.toml` runs them one at a time.
+- `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test, each in its own stage folder (`DOCS_STAGE`).
 - `bin/docs-bundle` also refuses a page without frontmatter, and an image a page uses that `docs/images` lacks or `NOTICE` does not name.
 - `bin/images` writes into `docs/images` by default; `bin/images tmp/images` draws elsewhere to look first.
 - Adding or dropping a file in `skills/pcmp/` means editing `FILES` in `src/skill.rs` and in `tests/skill.rs`, `tests/skill_drift.rs` and `tests/installer.rs`.

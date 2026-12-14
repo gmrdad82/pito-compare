@@ -306,13 +306,14 @@ fn every_command_the_skill_names_exists_and_its_flags_are_real() {
             }
             heads.insert("pcmp".to_owned());
         } else if head == "cargo" && !span.contains(['<', '[']) {
-            let sub = words.get(1).copied().expect("a cargo command");
-            let help_args: &[&str] = if sub == "nextest" {
-                &["nextest", "run", "--help"]
-            } else {
-                &[sub, "--help"]
-            };
-            let out = run(env!("CARGO"), help_args, &home);
+            let mut args: Vec<&str> = words[1..]
+                .iter()
+                .copied()
+                .take_while(|w| !w.starts_with('-'))
+                .collect();
+            assert!(!args.is_empty(), "`{span}` names no cargo command");
+            args.push("--help");
+            let out = run(env!("CARGO"), &args, &home);
             assert_eq!(out.status.code(), Some(0), "`{span}`: {}", said(&out));
             let help = said(&out);
             for flag in flags(&words[2..]) {
