@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.1 — 2026-12-14
+
+### Changed
+
+- The tests run with cargo nextest as one test binary, built in the dev profile. `bin/docs-bundle` takes its stage folder from `DOCS_STAGE` (default `tmp/docs-bundle`). Charts and the command line are unchanged.
+
 ## v1.6.0 — 2026-11-25
 
 ### Added
