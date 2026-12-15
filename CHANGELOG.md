@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.3 — 2026-12-15
+
+### Changed
+
+- ShellCheck over the scripts in `bin/` and clippy on the library built without its default features now run as tests, so one test run covers every check. Charts and the command line are unchanged.
+
 ## v1.6.2 — 2026-12-14
 
 ### Changed
