@@ -3,6 +3,7 @@ mod cli;
 mod dev_skill;
 #[cfg(unix)]
 mod docs_bundle;
+mod gate;
 mod golden;
 #[cfg(unix)]
 mod installer;

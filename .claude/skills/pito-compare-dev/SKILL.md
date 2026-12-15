@@ -34,7 +34,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 
 ## How work goes
 
-- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `cargo nextest run --locked -p pito-compare -E 'test(/^skill::/) | test(/^cli::/)'`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
+- `main` is the branch and is checked out in the main checkout. A piece of work from Dispatch runs in its own git worktree on `dispatch/<id>-<slug>`, commits there, signed and staged by name, and merges into `main` from the main checkout with `git -C <main checkout> merge <branch>`. Every merge bumps the patch version in that merge (`Cargo.toml`, `Cargo.lock`, the example output of `docs/pages/skill.md` and `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md`, then `testroid check quick`), committed signed and staged by name, and makes the signed tag `git tag -s vX.Y.Z -m "pcmp vX.Y.Z"` on it. It does not push unless its brief says so.
 - A piece's brief says what its check judges and where to save the quick check's output. Run `testroid check quick` on the final commit, before the merge. Its facts for this repository are in `.config/tests.toml`.
 - A fault in pito-codecs (a git dependency pinned by tag in `Cargo.toml`), prec or pcod goes to that repository as a Dispatch plan, not as a workaround here.
 
@@ -54,7 +54,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Known pitfalls
 
 - A fresh worktree has an empty `target/`, so its first gate builds everything, and pito-codecs comes from git or the cargo cache.
-- `bin/gate --fast` and `bin/gate` run the same steps and every test; only the last line differs, so the cheap loop is `cargo fmt`, clippy and the one test module of what changed. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3, line tables only (`Cargo.toml`); there is no release-built test.
+- ShellCheck over `bin/` and clippy on the library with no default features are tests in `tests/gate.rs`, so every check runs inside `testroid check`. Tests build in the dev profile: this crate at opt-level 1, its dependencies at 3, line tables only (`Cargo.toml`); there is no release-built test.
 - `tests/docs_bundle.rs` runs `bin/docs-bundle` for real (cargo doc included) and is the slowest test, each in its own stage folder (`DOCS_STAGE`).
 - `bin/docs-bundle` also refuses a page without frontmatter, and an image a page uses that `docs/images` lacks or `NOTICE` does not name.
 - `bin/images` writes into `docs/images` by default; `bin/images tmp/images` draws elsewhere to look first.
@@ -66,9 +66,7 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 | Command | What it does |
 | --- | --- |
 | `testroid check quick` | the quick check, run on the final commit before a merge; `testroid check full` runs every test at a release, `testroid check failed` reruns what failed |
-| `bin/gate --fast` | the plain public check anyone with a clone can run: ShellCheck when installed, `cargo fmt --check`, clippy with warnings denied for all targets and for the library alone, then `cargo nextest run --locked -p pito-compare` (the one crate, so every test; there are no doctests) |
-| `bin/gate` | the full gate, the same steps ending `gate: green`; run it when the maintainer asks |
-| `cargo nextest run --locked -p pito-compare -E 'test(/^chart::/)'` | one test module: `chart`, `cli`, `library`, `look`, `golden`, `max`, `width`, `skill`, `skill_drift`, `installer`, `docs_bundle` or `dev_skill`; `cargo nextest run --locked --lib` runs the unit tests in `src/` |
+| `bin/gate --fast`, `bin/gate` | `testroid check quick`, `testroid check full`, ending `gate: green` |
 | `cargo fmt` and `cargo clippy --all-targets --locked -- -D warnings` | format and lint what changed |
 | `cargo build --release --locked --bin pcmp` | the release binary at `target/release/pcmp` |
 | `cargo run --locked --bin pcmp -- examples/speed.toml --out tmp/charts` | draw an example from the working tree into the git-ignored `tmp/` |
@@ -82,19 +80,19 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Decision framework
 
 1. **A refusal, limit or key of the data file** → `src/chart.rs` (`Chart::check`, the serde structs) or `src/draw.rs`, a test in `tests/chart.rs`, then the text in `skills/pcmp/output.md` and `tests/skill_drift.rs`, `docs/pages/guides/refusals.md` and `docs/pages/reference/formats.md`. The README's data format table changes with it. Quick check.
-2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit, then `cargo nextest run --locked -p pito-compare -E 'test(/^look::/) | test(/^golden::/)'`.
+2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit.
 3. **A flag, command or chart kind** → `src/main.rs` (its `FORMS` and help text), `skills/pcmp/`, the README's Use section, `docs/pages/`, `tests/cli.rs`; the docs' command line page is generated from `pcmp --help`.
 4. **The library's API** → `src/lib.rs` or `src/chart.rs`, `tests/library.rs`, the README's library snippet and `docs/pages/guides/library.md`.
 5. **A docs page** → `docs/pages/` with its frontmatter, edited with the code it describes; check it with `bin/docs-bundle`.
-6. **The product skill's text** → `skills/pcmp/`, then `cargo nextest run --locked -p pito-compare -E 'test(/^skill_drift::/) | test(/^skill::/) | test(/^installer::/)'`.
-7. **This skill** → edit it, then `cargo nextest run --locked -p pito-compare -E 'test(/^dev_skill::/)'`.
+6. **The product skill's text** → `skills/pcmp/`.
+7. **This skill** → edit it.
 8. **A release** → the Release steps below, in their order, from the signed tag a merge made; it makes no version commit or tag of its own.
 
 ## Release steps
 
 Run from the main checkout, on `main` with a clean tree, each step in the foreground until it exits. A long step runs under `setsid --wait` with its output and exit code in the git-ignored `tmp/release/`, for example `setsid --wait testroid check full >tmp/release/check.log 2>&1; echo $? >tmp/release/check.exit`. A step that fails is fixed and rerun within the release: the fix merges into `main` with its own patch bump and tag, and the steps run again from the first on that tag; a test, refusal or reference image is never loosened to make it pass.
 
-1. **Full test suite and lint:** `testroid check full` under `setsid --wait`: every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included; pito-compare has no GPU suite. Then the lints of `bin/gate` that the quick check leaves out: ShellCheck and clippy on the library alone with no default features, as `bin/gate` writes them.
+1. **Full test suite and lint:** `testroid check full` under `setsid --wait`: every test, `tests/look.rs` (the charts against `docs/images`, pixel for pixel) and `tests/docs_bundle.rs` included; pito-compare has no GPU suite.
 2. **Start from the tag:** the version commit and the signed tag `vX.Y.Z` already exist from the merge; HEAD is at that tag.
 3. **Push:** `git push origin main vX.Y.Z`.
 4. **Release and upload:** with `PATH=$HOME/.cargo/bin:$PATH`, the release script `AGENTS.md` names, with `--publish`, under `setsid --wait`: the Linux x86_64 and aarch64, macOS (built, signed and notarized on the Mac) and Windows archives, the docs bundle and `SHA256SUMS`, the GitHub release with the changelog entry as its notes, then the announcement. It needs zig, `cargo zigbuild`, `jq`, rustup's Windows target, the Mac over ssh and a signed-in `gh`; keys are read through the tools `AGENTS.md` names. If only the announcement failed, run that step again as `AGENTS.md` says.
