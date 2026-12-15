@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -12,13 +13,6 @@ fn said(out: &Output) -> String {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     )
-}
-
-fn installed(name: &str) -> bool {
-    Command::new(name)
-        .arg("--version")
-        .output()
-        .is_ok_and(|out| out.status.success())
 }
 
 fn scripts() -> Vec<PathBuf> {
@@ -36,15 +30,13 @@ fn scripts() -> Vec<PathBuf> {
 fn shellcheck_passes_on_every_script() {
     let scripts = scripts();
     assert!(scripts.len() >= 5, "{scripts:?}");
-    if !installed("shellcheck") {
-        eprintln!("shellcheck is not installed here, so the scripts are not linted");
-        return;
-    }
-    let out = Command::new("shellcheck")
-        .args(&scripts)
-        .current_dir(root())
-        .output()
-        .expect("shellcheck runs");
+    let out = match Command::new("shellcheck").args(&scripts).output() {
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            eprintln!("shellcheck is not installed here, so the scripts are not linted");
+            return;
+        }
+        run => run.expect("shellcheck runs"),
+    };
     assert!(out.status.success(), "{}", said(&out));
 }
 

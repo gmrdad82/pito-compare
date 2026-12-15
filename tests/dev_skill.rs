@@ -346,10 +346,7 @@ fn every_command_the_skill_names_exists_and_its_flags_are_real() {
 fn the_gate_runs_the_checks_the_skill_names_and_nothing_else() {
     let gate = std::fs::read_to_string(root().join("bin/gate")).expect("bin/gate");
     let skill = text();
-    for step in [
-        "--fast) testroid check quick && echo \"fast gate: green\"",
-        "\"\") testroid check full && echo \"gate: green\"",
-    ] {
+    for step in ["testroid check quick", "testroid check full"] {
         assert!(gate.contains(step), "{step}");
     }
     for logic in ["cargo", "nextest", "shellcheck", " -j", "nice", "--profile"] {

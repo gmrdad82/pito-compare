@@ -80,12 +80,12 @@ The rules live in `AGENTS.md` (`CLAUDE.md` imports it), and the open work lives 
 ## Decision framework
 
 1. **A refusal, limit or key of the data file** → `src/chart.rs` (`Chart::check`, the serde structs) or `src/draw.rs`, a test in `tests/chart.rs`, then the text in `skills/pcmp/output.md` and `tests/skill_drift.rs`, `docs/pages/guides/refusals.md` and `docs/pages/reference/formats.md`. The README's data format table changes with it. Quick check.
-2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit; `testroid check quick`.
+2. **How a chart looks or lays out** → `src/draw.rs` or `src/canvas.rs`, then `bin/images` and the changed PNGs in the same commit.
 3. **A flag, command or chart kind** → `src/main.rs` (its `FORMS` and help text), `skills/pcmp/`, the README's Use section, `docs/pages/`, `tests/cli.rs`; the docs' command line page is generated from `pcmp --help`.
 4. **The library's API** → `src/lib.rs` or `src/chart.rs`, `tests/library.rs`, the README's library snippet and `docs/pages/guides/library.md`.
 5. **A docs page** → `docs/pages/` with its frontmatter, edited with the code it describes; check it with `bin/docs-bundle`.
-6. **The product skill's text** → `skills/pcmp/`; `testroid check quick`.
-7. **This skill** → edit it; `testroid check quick`.
+6. **The product skill's text** → `skills/pcmp/`.
+7. **This skill** → edit it.
 8. **A release** → the Release steps below, in their order, from the signed tag a merge made; it makes no version commit or tag of its own.
 
 ## Release steps
