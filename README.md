@@ -280,10 +280,12 @@ Issues are welcome at [github.com/gmrdad82/pito-compare/issues](https://github.c
 
 ```
 cargo build --release
-bin/gate
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo nextest run --locked
 ```
 
-`bin/install` installs pcmp and its skill from a clone; the skill's files are in `skills/pcmp`. `bin/gate` is the gate, on Linux, Windows and macOS: ShellCheck where it is installed, rustfmt, clippy with warnings as errors, and the tests, which include drawing the examples and comparing them pixel for pixel with the README's images. `bin/images` draws those again after a change to the look, and `bin/docs-bundle` builds the documentation pages from `docs/pages`, the command line's help, `cargo doc` and this CHANGELOG; each release carries them as `docs-vX.Y.Z.tar.gz`. On Windows it runs in Git Bash. The README's clip is a prec shot in `render/terminal.toml`, made a GIF by pcod from [pito-codecs](https://github.com/gmrdad82/pito-codecs) ([NOTICE](NOTICE)).
+`bin/install` installs pcmp and its skill from a clone; the skill's files are in `skills/pcmp`. The tests run on Linux, Windows and macOS with [cargo-nextest](https://nexte.st): they include ShellCheck over the scripts where it is installed, clippy with warnings as errors on the library built without the command line, and drawing the examples and comparing them pixel for pixel with the README's images. `bin/images` draws those again after a change to the look, and `bin/docs-bundle` builds the documentation pages from `docs/pages`, the command line's help, `cargo doc` and this CHANGELOG; each release carries them as `docs-vX.Y.Z.tar.gz`. On Windows it runs in Git Bash. The README's clip is a prec shot in `render/terminal.toml`, made a GIF by pcod from [pito-codecs](https://github.com/gmrdad82/pito-codecs) ([NOTICE](NOTICE)).
 
 ## Licence
 

@@ -343,29 +343,26 @@ fn every_command_the_skill_names_exists_and_its_flags_are_real() {
 }
 
 #[test]
-fn the_quick_check_the_skill_describes_is_what_the_gate_runs() {
+fn the_gate_runs_the_checks_the_skill_names_and_nothing_else() {
     let gate = std::fs::read_to_string(root().join("bin/gate")).expect("bin/gate");
     let skill = text();
-    assert!(skill.contains("`bin/gate --fast`"));
-    assert!(gate.contains("[ \"$1\" = \"--fast\" ]"));
     for step in [
-        "shellcheck bin/gate",
-        "cargo fmt --check",
-        "cargo clippy --all-targets --locked -- -D warnings",
-        "cargo clippy --lib --no-default-features --locked -- -D warnings",
-        "cargo nextest run --locked -p pito-compare",
-        "echo \"$done_line\"",
-        "done_line=\"gate: green\"",
+        "--fast) testroid check quick && echo \"fast gate: green\"",
+        "\"\") testroid check full && echo \"gate: green\"",
     ] {
         assert!(gate.contains(step), "{step}");
     }
-    for named in [
-        "`cargo fmt --check`",
-        "`cargo nextest run --locked -p pito-compare`",
-    ] {
-        assert!(skill.contains(named), "{named}");
+    for logic in ["cargo", "nextest", "shellcheck", " -j", "nice", "--profile"] {
+        assert!(!gate.contains(logic), "bin/gate holds {logic}");
     }
-    assert!(skill.contains("ending `gate: green`"));
+    assert!(skill.contains(
+        "| `bin/gate --fast`, `bin/gate` | `testroid check quick`, `testroid check full`"
+    ));
+    assert!(skill.contains("run `testroid check quick` once before merging"));
+    assert!(
+        !skill.contains("nextest"),
+        "the skill names a test command of its own"
+    );
 }
 
 #[test]

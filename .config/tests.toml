@@ -1,1 +1,13 @@
 quiet_paths = ["CODE_OF_CONDUCT.md", "INSPIRATION.md", "SECURITY.md", "TRADEMARKS.md", "LICENSE", ".gitattributes", ".gitignore"]
+
+[[scan]]
+crate = "pito-compare"
+test = "gate::shellcheck_passes_on_every_script"
+paths = ["bin/*"]
+why = "ShellCheck over every script in bin/, skipped with a note where shellcheck is not installed"
+
+[[scan]]
+crate = "pito-compare"
+test = "gate::the_library_lints_clean_without_the_command_line"
+paths = ["src/**", "Cargo.toml", "Cargo.lock"]
+why = "clippy with warnings denied on the library built with --no-default-features, so it builds without clap"
